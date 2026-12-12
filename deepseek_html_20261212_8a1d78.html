@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0e0e12" id="themeColor">
+<link rel="manifest" id="manifestLink">
+<link rel="apple-touch-icon" id="appleIcon">
+<title>MLBB Counter</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  :root {
+    --bg:#0e0e12; --card:#17171f; --card2:#1f1f2b; --line:#2a2a3a;
+    --txt:#e8e8f0; --dim:#8a8aa0; --acc:#c9a227; --red:#e5484d;
+    --blue:#4d8ce5; --green:#3fb950; --purple:#a371f7; --chip:#1f1f2b;
+  }
+  body.light {
+    --bg:#f4f4f7; --card:#ffffff; --card2:#eeeef3; --line:#d8d8e0;
+    --txt:#1a1a22; --dim:#6a6a7a; --acc:#a8861a; --red:#d13a3f;
+    --blue:#3b74c4; --green:#2f9a42; --purple:#8a56d6; --chip:#eeeef3;
+  }
+  body {
+    background:var(--bg); color:var(--txt); font-family:-apple-system,BlinkMacSystemFont,"SF Pro",system-ui,sans-serif;
+    padding:16px 14px 80px; max-width:560px; margin:0 auto; min-height:100vh;
+    transition:background .2s, color .2s;
+  }
+  @media (min-width:700px) { body { max-width:860px; } }
+  h1 { font-size:20px; font-weight:700; letter-spacing:-0.02em; margin-bottom:2px; }
+  .topbar { display:flex; align-items:center; justify-content:space-between; }
+  .theme-btn { background:var(--card2); border:1px solid var(--line); border-radius:10px; padding:7px 11px; font-size:15px; cursor:pointer; color:var(--txt); }
+  .sub { color:var(--dim); font-size:12.5px; margin-bottom:16px; }
+  .block { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px; margin-bottom:12px; }
+  .block-h { display:flex; align-items:center; justify-content:space-between; cursor:pointer; }
+  .block-h h3 { font-size:13px; text-transform:uppercase; letter-spacing:.05em; color:var(--dim); font-weight:700; }
+  .block-h .arrow { color:var(--dim); font-size:13px; transition:transform .2s; }
+  .block.open .block-h .arrow { transform:rotate(90deg); }
+  .block-body { display:none; margin-top:12px; }
+  .block.open .block-body { display:block; }
+  .slot { background:var(--card2); border:1px solid var(--line); border-radius:12px; margin-bottom:8px; overflow:hidden; transition:border-color .15s; }
+  .slot.active { border-color:var(--acc); }
+  .slot-head { display:flex; align-items:center; gap:10px; padding:11px 12px; cursor:pointer; }
+  .slot-num { width:24px; height:24px; border-radius:7px; background:var(--card); display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:700; color:var(--dim); flex-shrink:0; }
+  .slot.filled .slot-num { background:var(--red); color:#fff; }
+  .slot-name { flex:1; font-size:14.5px; font-weight:600; }
+  .slot-name.empty { color:var(--dim); font-weight:400; font-style:italic; }
+  .slot-clear { color:var(--dim); font-size:18px; padding:2px 6px; display:none; }
+  .slot.filled .slot-clear { display:block; }
+  .slot-body { display:none; padding:0 10px 10px; }
+  .slot.active .slot-body { display:block; }
+  .search { width:100%; background:var(--card); border:1px solid var(--line); border-radius:10px; padding:9px 11px; color:var(--txt); font-size:15px; margin-bottom:8px; outline:none; }
+  .search:focus { border-color:var(--acc); }
+  .role-filter { display:flex; flex-wrap:wrap; gap:5px; margin-bottom:10px; }
+  .role-chip { background:var(--card); border:1px solid var(--line); border-radius:20px; padding:5px 10px; font-size:12px; color:var(--dim); cursor:pointer; transition:all .12s; }
+  .role-chip.on { background:var(--acc); color:#000; border-color:var(--acc); font-weight:600; }
+  .hero-list { max-height:240px; overflow-y:auto; -webkit-overflow-scrolling:touch; }
+  .group { margin-bottom:6px; }
+  .group-h { font-size:10.5px; color:var(--acc); text-transform:uppercase; letter-spacing:.06em; font-weight:700; padding:6px 2px 4px; position:sticky; top:0; background:var(--card2); z-index:1; }
+  .chips { display:flex; flex-wrap:wrap; gap:6px; }
+  .hero-chip { background:var(--chip); border:1px solid var(--line); border-radius:8px; padding:6px 10px; font-size:13px; cursor:pointer; transition:all .1s; }
+  .hero-chip:active { background:var(--acc); color:#000; }
+  .hero-chip.sel { background:var(--acc); color:#000; border-color:var(--acc); font-weight:600; }
+  .pool-count { font-size:12px; color:var(--dim); }
+  .analyze { width:100%; background:var(--acc); color:#000; border:none; border-radius:12px; padding:15px; font-size:16px; font-weight:700; margin:6px 0; cursor:pointer; }
+  .analyze:active { opacity:.85; }
+  .row2 { display:flex; gap:8px; }
+  .btn2 { flex:1; background:var(--card2); color:var(--txt); border:1px solid var(--line); border-radius:10px; padding:11px; font-size:13.5px; font-weight:600; cursor:pointer; }
+  .btn2:active { opacity:.8; }
+  .btn2.red { color:var(--red); }
+  .result { margin-top:8px; display:none; }
+  .result.show { display:block; }
+  .section { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:15px; margin-bottom:12px; }
+  .section h2 { font-size:13.5px; font-weight:700; margin-bottom:11px; display:flex; align-items:center; gap:8px; text-transform:uppercase; letter-spacing:.04em; }
+  .section h2 .dot { width:8px; height:8px; border-radius:50%; }
+  .item { display:flex; gap:10px; padding:9px 0; border-bottom:1px solid var(--line); }
+  .item:last-child { border-bottom:none; }
+  .item-name { font-weight:600; font-size:13.5px; min-width:118px; flex-shrink:0; }
+  .item-name .pool-badge { font-size:10px; font-weight:700; margin-left:4px; }
+  .item-reason { color:var(--dim); font-size:12.5px; line-height:1.45; }
+  .item-reason .advice { display:block; color:var(--green); margin-top:2px; }
+  .tag { display:inline-block; background:var(--card2); border-radius:6px; padding:2px 7px; font-size:11px; color:var(--dim); margin:2px 4px 2px 0; }
+  .empty-msg { color:var(--dim); font-size:13.5px; font-style:italic; padding:6px 2px; }
+  .warn { background:rgba(229,72,77,0.12); border:1px solid rgba(229,72,77,0.3); border-radius:12px; padding:12px 14px; margin-bottom:10px; font-size:13px; color:var(--red); line-height:1.5; }
+  .rec { background:rgba(201,162,39,0.15); border:1px solid var(--acc); border-radius:12px; padding:13px 15px; margin-bottom:12px; font-size:14px; line-height:1.5; }
+  .rec b { color:var(--acc); }
+  textarea.notes { width:100%; min-height:80px; background:var(--card2); border:1px solid var(--line); border-radius:10px; padding:10px; color:var(--txt); font-size:14px; font-family:inherit; outline:none; resize:vertical; }
+  textarea.notes:focus { border-color:var(--acc); }
+  .hist-item { display:flex; justify-content:space-between; gap:8px; padding:9px 0; border-bottom:1px solid var(--line); font-size:13px; cursor:pointer; }
+  .hist-item:last-child { border-bottom:none; }
+  .hist-item .d { color:var(--dim); font-size:11px; white-space:nowrap; }
+  ::-webkit-scrollbar { width:0; }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <h1>MLBB Counter</h1>
+  <button class="theme-btn" id="themeBtn">☾</button>
+</div>
+<div class="sub">Вражеская команда + твой пул → контра из твоих героев</div>
+
+<!-- ВРАГИ -->
+<div class="block open" id="enemyBlock">
+  <div class="block-h"><h3>Вражеская команда</h3><span class="arrow">›</span></div>
+  <div class="block-body"><div id="slots"></div></div>
+</div>
+
+<!-- ПУЛ -->
+<div class="block" id="poolBlock">
+  <div class="block-h">
+    <h3>Мой пул героев <span class="pool-count" id="poolCount"></span></h3>
+    <span class="arrow">›</span>
+  </div>
+  <div class="block-body">
+    <div id="poolPicker"></div>
+    <div class="row2" style="margin-top:10px">
+      <button class="btn2 red" id="poolClear">Очистить пул</button>
+    </div>
+  </div>
+</div>
+
+<!-- НАСТРОЙКИ -->
+<div class="block">
+  <div class="block-body" style="display:block; margin-top:0">
+    <label style="display:flex; align-items:center; gap:9px; font-size:13.5px; cursor:pointer;">
+      <input type="checkbox" id="poolOnly" style="width:18px; height:18px; accent-color:var(--acc)">
+      Предлагать контру только из моего пула
+    </label>
+  </div>
+</div>
+
+<button class="analyze" id="btn">Анализ драфта</button>
+<div class="row2">
+  <button class="btn2" id="randBtn">🎲 Случайный контр</button>
+  <button class="btn2" id="resetBtn">Сброс</button>
+</div>
+
+<div class="result" id="result"></div>
+
+<!-- ЗАМЕТКИ -->
+<div class="block" style="margin-top:12px">
+  <div class="block-h"><h3>Заметки к драфту</h3><span class="arrow">›</span></div>
+  <div class="block-body">
+    <textarea class="notes" id="notes" placeholder="План на игру, тайминги, кто что делает..."></textarea>
+  </div>
+</div>
+
+<!-- ИСТОРИЯ -->
+<div class="block">
+  <div class="block-h"><h3>История драфтов</h3><span class="arrow">›</span></div>
+  <div class="block-body">
+    <button class="btn2" id="saveHist" style="width:100%; margin-bottom:10px">💾 Сохранить текущий драфт</button>
+    <div id="histList"></div>
+  </div>
+</div>
+
+<script>
+// ============ ГЕРОИ ============
+const HEROES = [
+  {ru:"Тигрил",n:"Tigreal",r:"Танк",dmg:"phys",sustain:"shield",threat:["cc"],dash:false},
+  {ru:"Франко",n:"Franco",r:"Танк",dmg:"phys",sustain:"none",threat:["cc","burst"],dash:false},
+  {ru:"Минотавр",n:"Minotaur",r:"Танк",dmg:"phys",sustain:"heal",threat:["cc"],dash:false},
+  {ru:"Лолита",n:"Lolita",r:"Танк",dmg:"phys",sustain:"shield",threat:["cc"],dash:false},
+  {ru:"Хайлос",n:"Hylos",r:"Танк",dmg:"magic",sustain:"regen",threat:["cc","dps"],dash:false},
+  {ru:"Грок",n:"Grock",r:"Танк",dmg:"phys",sustain:"none",threat:["cc","burst"],dash:false},
+  {ru:"Акай",n:"Akai",r:"Танк",dmg:"phys",sustain:"shield",threat:["cc"],dash:true},
+  {ru:"Уранус",n:"Uranus",r:"Танк",dmg:"magic",sustain:"regen",threat:["dps"],dash:false},
+  {ru:"Белерик",n:"Belerick",r:"Танк",dmg:"magic",sustain:"regen",threat:["cc","dps"],dash:false},
+  {ru:"Атлас",n:"Atlas",r:"Танк",dmg:"magic",sustain:"none",threat:["cc"],dash:true},
+  {ru:"Хуфра",n:"Khufra",r:"Танк",dmg:"magic",sustain:"none",threat:["cc"],dash:true},
+  {ru:"Баксия",n:"Baxia",r:"Танк",dmg:"magic",sustain:"regen",threat:["cc"],dash:true},
+  {ru:"Глу",n:"Gloo",r:"Танк",dmg:"phys",sustain:"regen",threat:["cc"],dash:true},
+  {ru:"Эдит",n:"Edith",r:"Танк",dmg:"mixed",sustain:"shield",threat:["cc","dps"],dash:false},
+  {ru:"Фредринн",n:"Fredrinn",r:"Танк",dmg:"phys",sustain:"regen",threat:["cc","burst"],dash:true},
+  {ru:"Чип",n:"Chip",r:"Танк",dmg:"magic",sustain:"shield",threat:["cc"],dash:true},
+  {ru:"Чоу",n:"Chou",r:"Боец",dmg:"phys",sustain:"none",threat:["cc","burst"],dash:true},
+  {ru:"Юй Чжун",n:"Yu Zhong",r:"Боец",dmg:"magic",sustain:"regen",threat:["dps","cc"],dash:true},
+  {ru:"Пакито",n:"Paquito",r:"Боец",dmg:"phys",sustain:"shield",threat:["burst","cc"],dash:true},
+  {ru:"Фовеус",n:"Phoveus",r:"Боец",dmg:"magic",sustain:"regen",threat:["dps","cc"],dash:true},
+  {ru:"Теризла",n:"Terizla",r:"Боец",dmg:"phys",sustain:"regen",threat:["burst","cc"],dash:false},
+  {ru:"Тамуз",n:"Thamuz",r:"Боец",dmg:"phys",sustain:"regen",threat:["dps"],dash:true},
+  {ru:"Алдоус",n:"Aldous",r:"Боец",dmg:"phys",sustain:"shield",threat:["burst"],dash:true},
+  {ru:"Аргус",n:"Argus",r:"Боец",dmg:"phys",sustain:"lifesteal",threat:["dps"],dash:true},
+  {ru:"Аулус",n:"Aulus",r:"Боец",dmg:"phys",sustain:"lifesteal",threat:["dps"],dash:true},
+  {ru:"Диррот",n:"Dyrroth",r:"Боец",dmg:"phys",sustain:"lifesteal",threat:["burst"],dash:true},
+  {ru:"Руби",n:"Ruby",r:"Боец",dmg:"phys",sustain:"lifesteal",threat:["cc","dps"],dash:true},
+  {ru:"Сильванна",n:"Silvanna",r:"Боец",dmg:"magic",sustain:"shield",threat:["burst","cc"],dash:true},
+  {ru:"Гвиневра",n:"Guinevere",r:"Боец",dmg:"magic",sustain:"none",threat:["burst","cc"],dash:true},
+  {ru:"Экс-Борг",n:"X.Borg",r:"Боец",dmg:"true",sustain:"regen",threat:["dps"],dash:false},
+  {ru:"Баратс",n:"Barats",r:"Боец",dmg:"phys",sustain:"regen",threat:["cc","dps"],dash:true},
+  {ru:"Маша",n:"Masha",r:"Боец",dmg:"phys",sustain:"regen",threat:["dps"],dash:true},
+  {ru:"Алиса",n:"Alice",r:"Боец",dmg:"magic",sustain:"regen",threat:["dps","cc"],dash:true},
+  {ru:"Эсмеральда",n:"Esmeralda",r:"Боец",dmg:"magic",sustain:"regen",threat:["dps"],dash:true},
+  {ru:"Лапу-Лапу",n:"Lapu-Lapu",r:"Боец",dmg:"phys",sustain:"none",threat:["burst","cc"],dash:true},
+  {ru:"Баданг",n:"Badang",r:"Боец",dmg:"phys",sustain:"none",threat:["cc","burst"],dash:true},
+  {ru:"Джохед",n:"Jawhead",r:"Боец",dmg:"phys",sustain:"none",threat:["burst","cc"],dash:true},
+  {ru:"Роджер",n:"Roger",r:"Боец",dmg:"phys",sustain:"lifesteal",threat:["burst","dps"],dash:true},
+  {ru:"Фрея",n:"Freya",r:"Боец",dmg:"phys",sustain:"lifesteal",threat:["dps","cc"],dash:true},
+  {ru:"Леоморд",n:"Leomord",r:"Боец",dmg:"phys",sustain:"none",threat:["burst"],dash:true},
+  {ru:"Мартис",n:"Martis",r:"Боец",dmg:"phys",sustain:"none",threat:["burst","cc"],dash:true},
+  {ru:"Алукард",n:"Alucard",r:"Боец",dmg:"phys",sustain:"lifesteal",threat:["dps"],dash:true},
+  {ru:"Балмонд",n:"Balmond",r:"Боец",dmg:"phys",sustain:"regen",threat:["burst","cc"],dash:false},
+  {ru:"Хильда",n:"Hilda",r:"Боец",dmg:"phys",sustain:"regen",threat:["burst"],dash:true},
+  {ru:"Каджа",n:"Kaja",r:"Боец",dmg:"magic",sustain:"none",threat:["cc"],dash:true},
+  {ru:"Минситтар",n:"Minsitthar",r:"Боец",dmg:"phys",sustain:"none",threat:["cc","burst"],dash:false},
+  {ru:"Сун",n:"Sun",r:"Боец",dmg:"phys",sustain:"lifesteal",threat:["dps"],dash:true},
+  {ru:"Аамон",n:"Aamon",r:"Убийца",dmg:"magic",sustain:"none",threat:["burst"],dash:true},
+  {ru:"Линг",n:"Ling",r:"Убийца",dmg:"phys",sustain:"none",threat:["burst"],dash:true},
+  {ru:"Ланселот",n:"Lancelot",r:"Убийца",dmg:"phys",sustain:"none",threat:["burst"],dash:true},
+  {ru:"Хаябуса",n:"Hayabusa",r:"Убийца",dmg:"phys",sustain:"none",threat:["burst"],dash:true},
+  {ru:"Гусьон",n:"Gusion",r:"Убийца",dmg:"magic",sustain:"none",threat:["burst"],dash:true},
+  {ru:"Фанни",n:"Fanny",r:"Убийца",dmg:"phys",sustain:"none",threat:["burst"],dash:true},
+  {ru:"Хелкарт",n:"Helcurt",r:"Убийца",dmg:"phys",sustain:"none",threat:["burst","cc"],dash:true},
+  {ru:"Селена",n:"Selena",r:"Убийца",dmg:"magic",sustain:"none",threat:["burst","cc"],dash:true},
+  {ru:"Карина",n:"Karina",r:"Убийца",dmg:"magic",sustain:"none",threat:["burst"],dash:true},
+  {ru:"Наталия",n:"Natalia",r:"Убийца",dmg:"phys",sustain:"none",threat:["burst","cc"],dash:true},
+  {ru:"Ханзо",n:"Hanzo",r:"Убийца",dmg:"phys",sustain:"lifesteal",threat:["burst"],dash:true},
+  {ru:"Бенедетта",n:"Benedetta",r:"Убийца",dmg:"phys",sustain:"none",threat:["burst","cc"],dash:true},
+  {ru:"Харли",n:"Harley",r:"Убийца",dmg:"magic",sustain:"none",threat:["burst"],dash:true},
+  {ru:"Лесли",n:"Lesley",r:"Убийца",dmg:"phys",sustain:"none",threat:["burst","poke"],dash:true},
+  {ru:"Нолан",n:"Nolan",r:"Убийца",dmg:"phys",sustain:"none",threat:["burst"],dash:true},
+  {ru:"Джой",n:"Joy",r:"Убийца",dmg:"magic",sustain:"none",threat:["burst","dps"],dash:true},
+  {ru:"Джулиан",n:"Julian",r:"Убийца",dmg:"magic",sustain:"none",threat:["burst"],dash:true},
+  {ru:"Инь",n:"Yin",r:"Убийца",dmg:"phys",sustain:"none",threat:["burst","cc"],dash:true},
+  {ru:"Эйдора",n:"Eudora",r:"Маг",dmg:"magic",sustain:"none",threat:["burst","cc"],dash:false},
+  {ru:"Кагура",n:"Kagura",r:"Маг",dmg:"magic",sustain:"none",threat:["burst","cc"],dash:true},
+  {ru:"Лунокс",n:"Lunox",r:"Маг",dmg:"magic",sustain:"none",threat:["burst","poke"],dash:true},
+  {ru:"Сесилион",n:"Cecilion",r:"Маг",dmg:"magic",sustain:"none",threat:["dps","poke"],dash:false},
+  {ru:"Валир",n:"Valir",r:"Маг",dmg:"magic",sustain:"none",threat:["poke","cc"],dash:true},
+  {ru:"Чанъэ",n:"Chang'e",r:"Маг",dmg:"magic",sustain:"shield",threat:["dps","poke"],dash:true},
+  {ru:"Фарса",n:"Pharsa",r:"Маг",dmg:"magic",sustain:"none",threat:["burst","poke"],dash:true},
+  {ru:"Лайлия",n:"Lylia",r:"Маг",dmg:"magic",sustain:"none",threat:["dps","poke"],dash:true},
+  {ru:"Харит",n:"Harith",r:"Маг",dmg:"magic",sustain:"shield",threat:["dps"],dash:true},
+  {ru:"Вейл",n:"Vale",r:"Маг",dmg:"magic",sustain:"none",threat:["burst","cc"],dash:false},
+  {ru:"Ив",n:"Yve",r:"Маг",dmg:"magic",sustain:"none",threat:["poke","cc"],dash:false},
+  {ru:"Ксавьер",n:"Xavier",r:"Маг",dmg:"magic",sustain:"none",threat:["poke","burst"],dash:false},
+  {ru:"Новария",n:"Novaria",r:"Маг",dmg:"magic",sustain:"none",threat:["poke"],dash:true},
+  {ru:"Цзэтянь",n:"Zetian",r:"Маг",dmg:"magic",sustain:"none",threat:["burst","cc"],dash:true},
+  {ru:"Валентина",n:"Valentina",r:"Маг",dmg:"magic",sustain:"none",threat:["burst","cc"],dash:true},
+  {ru:"Ло И",n:"Luo Yi",r:"Маг",dmg:"magic",sustain:"none",threat:["burst","cc"],dash:false},
+  {ru:"Фарамис",n:"Faramis",r:"Маг",dmg:"magic",sustain:"heal",threat:["cc","dps"],dash:false},
+  {ru:"Горд",n:"Gord",r:"Маг",dmg:"magic",sustain:"none",threat:["poke","burst"],dash:false},
+  {ru:"Кадита",n:"Kadita",r:"Маг",dmg:"magic",sustain:"none",threat:["burst","cc"],dash:true},
+  {ru:"Сиси",n:"Cici",r:"Маг",dmg:"magic",sustain:"none",threat:["dps","cc"],dash:true},
+  {ru:"Клод",n:"Claude",r:"Стрелок",dmg:"phys",sustain:"lifesteal",threat:["dps"],dash:true},
+  {ru:"Ванван",n:"Wanwan",r:"Стрелок",dmg:"phys",sustain:"lifesteal",threat:["dps"],dash:true},
+  {ru:"Мелисса",n:"Melissa",r:"Стрелок",dmg:"phys",sustain:"none",threat:["dps"],dash:true},
+  {ru:"Беатрикс",n:"Beatrix",r:"Стрелок",dmg:"phys",sustain:"none",threat:["burst","dps"],dash:true},
+  {ru:"Броди",n:"Brody",r:"Стрелок",dmg:"phys",sustain:"none",threat:["burst"],dash:true},
+  {ru:"Москоу",n:"Moskov",r:"Стрелок",dmg:"phys",sustain:"lifesteal",threat:["dps","cc"],dash:true},
+  {ru:"Мия",n:"Miya",r:"Стрелок",dmg:"phys",sustain:"lifesteal",threat:["dps"],dash:false},
+  {ru:"Лейла",n:"Layla",r:"Стрелок",dmg:"phys",sustain:"none",threat:["dps","poke"],dash:false},
+  {ru:"Бруно",n:"Bruno",r:"Стрелок",dmg:"phys",sustain:"none",threat:["dps","cc"],dash:true},
+  {ru:"Клинт",n:"Clint",r:"Стрелок",dmg:"phys",sustain:"none",threat:["burst","poke"],dash:true},
+  {ru:"Карри",n:"Karrie",r:"Стрелок",dmg:"true",sustain:"none",threat:["dps"],dash:true},
+  {ru:"Иксия",n:"Ixia",r:"Стрелок",dmg:"phys",sustain:"none",threat:["dps"],dash:true},
+  {ru:"Иритель",n:"Irithel",r:"Стрелок",dmg:"phys",sustain:"none",threat:["dps"],dash:true},
+  {ru:"Ханаби",n:"Hanabi",r:"Стрелок",dmg:"phys",sustain:"shield",threat:["dps","cc"],dash:false},
+  {ru:"Натан",n:"Natan",r:"Стрелок",dmg:"magic",sustain:"none",threat:["dps"],dash:true},
+  {ru:"Кимми",n:"Kimmy",r:"Стрелок",dmg:"mixed",sustain:"none",threat:["poke","dps"],dash:true},
+  {ru:"Попол и Купа",n:"Popol and Kupa",r:"Стрелок",dmg:"phys",sustain:"none",threat:["dps","cc"],dash:true},
+  {ru:"Эстес",n:"Estes",r:"Поддержка",dmg:"magic",sustain:"heal",threat:["cc"],dash:false},
+  {ru:"Рафаэла",n:"Rafaela",r:"Поддержка",dmg:"magic",sustain:"heal",threat:["cc","poke"],dash:false},
+  {ru:"Анжела",n:"Angela",r:"Поддержка",dmg:"magic",sustain:"shield",threat:["cc"],dash:true},
+  {ru:"Дигги",n:"Diggie",r:"Поддержка",dmg:"magic",sustain:"none",threat:["cc"],dash:false},
+  {ru:"Нана",n:"Nana",r:"Поддержка",dmg:"magic",sustain:"none",threat:["cc","poke"],dash:true},
+  {ru:"Кармилла",n:"Carmilla",r:"Поддержка",dmg:"magic",sustain:"heal",threat:["cc"],dash:true},
+  {ru:"Матильда",n:"Mathilda",r:"Поддержка",dmg:"magic",sustain:"shield",threat:["cc"],dash:true},
+  {ru:"Фло",n:"Flo",r:"Поддержка",dmg:"magic",sustain:"heal",threat:["cc"],dash:true},
+];
+const ROLES = ["Танк","Боец","Убийца","Маг","Стрелок","Поддержка"];
+const SEEN = new Set();
+const H = HEROES.filter(h => { if (SEEN.has(h.ru)) return false; SEEN.add(h.ru); return true; });
+const HERO_BY_RU = {}; H.forEach(h => HERO_BY_RU[h.ru] = h);
+
+// ============ ПРЕДМЕТЫ (расширенные) ============
+// c — теги врагов, которые предмет контрит
+const ITEMS = [
+  {n:"Щит Афины",c:["magicBurst"],why:"маг. берст"},
+  {n:"Сияющие доспехи",c:["magicDps","magicPoke"],why:"маг. DPS/поке"},
+  {n:"Старинные латы",c:["phys"],why:"физ. урон"},
+  {n:"Клинок брони",c:["marksman"],why:"стрелки"},
+  {n:"Доминирующий лёд",c:["heal","regen"],why:"sustain"},
+  {n:"Морской алебард",c:["lifesteal"],why:"lifesteal"},
+  {n:"Ожерелье длительности",c:["heal","regen"],why:"anti-heal на мага"},
+  {n:"Бессмертие",c:["burst"],why:"берст"},
+  {n:"Зимний жезл",c:["burst","cc"],why:"берст+CC"},
+  {n:"Оракул",c:["magicDps","regen"],why:"маг. sustain-ответ"},
+  {n:"Малефик Рёв",c:["tank"],why:"против танков"},
+  {n:"Клинок семи морей",c:["tank"],why:"против HP-танков"},
+  {n:"Охотничий удар",c:["dash"],why:"против мобильных"},
+  {n:"Топор кровожадности",c:["dps","lifesteal"],why:"sustain-керри"},
+  {n:"Громовой пояс",c:["squishy"],why:"бурст по хрупким"},
+  {n:"Кровавые крылья",c:["burst"],why:"щит при низком HP"},
+];
+
+// ============ СОВЕТЫ ПРОТИВ ============
+const ADVICE = {
+  "Хуфра":"держи ульту на dash — ловит Линга, Ланселота, Хаябусу",
+  "Чоу":"сбивай рывки и комбо, играй в размен",
+  "Франко":"хук по мобильным керри, инициируй первым",
+  "Лолита":"щит от снарядов — прикрывай керри от магов",
+  "Атлас":"контр-инициация, лови кучу врагов ультой",
+  "Дигги":"снимай CC с команды, ломай вражескую инициацию",
+  "Каджа":"вытаскивай стрелка из файта",
+  "Хелкарт":"ганкай керри, ослепляй в замесе",
+  "Валир":"отталкивай инициаторов, держи дистанцию",
+  "Баксия":"anti-heal встроен — врывайся в их керри",
+  "Кармилла":"кради sustain, играй от команды",
+  "Нана":"зонируй ультой, лови на морковку",
+  "Минситтар":"анти-dash зона, ломай мобильных",
+  "Фовеус":"прыгай на dash-героев, лови их на абилках",
+};
+
+// ============ STORAGE ============
+const LS = {
+  get(k, d){ try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch(e){ return d; } },
+  set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} }
+};
+
+// ============ СОСТОЯНИЕ ============
+let team = LS.get("mlbb_team", [null,null,null,null,null]);
+if (!Array.isArray(team) || team.length !== 5) team = [null,null,null,null,null];
+team = team.map(ru => ru && HERO_BY_RU[ru] ? HERO_BY_RU[ru] : null);
+
+let pool = new Set(LS.get("mlbb_pool", []));
+let poolOnly = LS.get("mlbb_poolonly", false);
+let history = LS.get("mlbb_hist", []);
+let notesVal = LS.get("mlbb_notes", "");
+let light = LS.get("mlbb_light", false);
+
+// ============ ТЕМА ============
+function applyTheme(){
+  document.body.classList.toggle("light", light);
+  document.getElementById("themeBtn").textContent = light ? "☀" : "☾";
+  document.getElementById("themeColor").setAttribute("content", light ? "#f4f4f7" : "#0e0e12");
+}
+document.getElementById("themeBtn").onclick = () => { light = !light; LS.set("mlbb_light", light); applyTheme(); };
+applyTheme();
+
+// ============ ПИКЕР (общий для слотов и пула) ============
+function createPicker({multi, getSelected, onToggle}){
+  const root = document.createElement("div");
+  const search = document.createElement("input");
+  search.className = "search"; search.placeholder = "Поиск героя..."; search.autocomplete = "off";
+  const roleBox = document.createElement("div"); roleBox.className = "role-filter";
+  const list = document.createElement("div"); list.className = "hero-list";
+  root.appendChild(search); root.appendChild(roleBox); root.appendChild(list);
+  let curRole = "all";
+
+  ["all",...ROLES].forEach(r => {
+    const c = document.createElement("div");
+    c.className = "role-chip" + (r==="all"?" on":"");
+    c.textContent = r==="all" ? "Все" : r;
+    c.onclick = (e) => { e.stopPropagation(); curRole = r;
+      roleBox.querySelectorAll(".role-chip").forEach(x => x.classList.remove("on"));
+      c.classList.add("on"); render(search.value); };
+    roleBox.appendChild(c);
+  });
+
+  function render(q){
+    list.innerHTML = "";
+    const qq = q.toLowerCase();
+    let p = H.filter(h => h.ru.toLowerCase().includes(qq) || h.n.toLowerCase().includes(qq));
+    if (curRole !== "all") p = p.filter(h => h.r === curRole);
+    if (!p.length) { list.innerHTML = '<div class="empty-msg">Не найдено</div>'; return; }
+    const sel = getSelected();
+    const byRole = {};
+    p.forEach(h => (byRole[h.r] = byRole[h.r] || []).push(h));
+    ROLES.forEach(role => {
+      const arr = byRole[role]; if (!arr || !arr.length) return;
+      arr.sort((a,b) => a.ru.localeCompare(b.ru,"ru"));
+      const g = document.createElement("div"); g.className = "group";
+      const gh = document.createElement("div"); gh.className = "group-h"; gh.textContent = role;
+      g.appendChild(gh);
+      const chips = document.createElement("div"); chips.className = "chips";
+      arr.forEach(h => {
+        const c = document.createElement("div");
+        c.className = "hero-chip" + (sel.has(h.ru) ? " sel" : "");
+        c.textContent = h.ru;
+        c.onclick = (e) => { e.stopPropagation(); onToggle(h); render(search.value); };
+        chips.appendChild(c);
+      });
+      g.appendChild(chips); list.appendChild(g);
+    });
+  }
+  search.oninput = () => render(search.value);
+  render("");
+  return root;
+}
+
+// ============ СЛОТЫ ВРАГОВ ============
+const slotsEl = document.getElementById("slots");
+function renderSlots(){
+  slotsEl.innerHTML = "";
+  for (let i = 0; i < 5; i++) {
+    const s = document.createElement("div");
+    s.className = "slot" + (team[i] ? " filled" : "");
+    const head = document.createElement("div"); head.className = "slot-head";
+    head.innerHTML = `<div class="slot-num">${i+1}</div>
+      <div class="slot-name ${team[i]?"":"empty"}">${team[i]?team[i].ru:"Выбрать героя"}</div>
+      <div class="slot-clear">×</div>`;
+    const body = document.createElement("div"); body.className = "slot-body";
+    s.appendChild(head); s.appendChild(body);
+    slotsEl.appendChild(s);
+
+    head.onclick = () => {
+      document.querySelectorAll(".slot").forEach(x => x !== s && x.classList.remove("active"));
+      s.classList.toggle("active");
+      if (s.classList.contains("active") && !body.dataset.built) {
+        const picker = createPicker({
+          multi:false,
+          getSelected: () => new Set(team[i] ? [team[i].ru] : []),
+          onToggle: (h) => {
+            team[i] = (team[i] && team[i].ru === h.ru) ? null : h;
+            LS.set("mlbb_team", team.map(t => t ? t.ru : null));
+            renderSlots();
+          }
+        });
+        body.appendChild(picker);
+        body.dataset.built = "1";
+      }
+      if (s.classList.contains("active")) {
+        const inp = body.querySelector(".search"); if (inp) setTimeout(()=>inp.focus(),80);
+      }
+    };
+    head.querySelector(".slot-clear").onclick = (e) => {
+      e.stopPropagation(); team[i] = null;
+      LS.set("mlbb_team", team.map(t => t ? t.ru : null)); renderSlots();
+    };
+  }
+}
+renderSlots();
+
+// ============ ПУЛ ============
+const poolPickerEl = document.getElementById("poolPicker");
+const poolCountEl = document.getElementById("poolCount");
+function refreshPoolCount(){ poolCountEl.textContent = pool.size ? `(${pool.size})` : ""; }
+function buildPool(){
+  poolPickerEl.innerHTML = "";
+  const picker = createPicker({
+    multi:true,
+    getSelected: () => pool,
+    onToggle: (h) => {
+      if (pool.has(h.ru)) pool.delete(h.ru); else pool.add(h.ru);
+      LS.set("mlbb_pool", [...pool]); refreshPoolCount();
+    }
+  });
+  poolPickerEl.appendChild(picker);
+}
+buildPool(); refreshPoolCount();
+document.getElementById("poolClear").onclick = () => { pool.clear(); LS.set("mlbb_pool", []); refreshPoolCount(); buildPool(); };
+
+// чекбокс
+const poolOnlyEl = document.getElementById("poolOnly");
+poolOnlyEl.checked = poolOnly;
+poolOnlyEl.onchange = () => { poolOnly = poolOnlyEl.checked; LS.set("mlbb_poolonly", poolOnly); };
+
+// ============ АНАЛИЗ ============
+function enemyTags(teamArr){
+  const t = new Set();
+  for (const h of teamArr){
+    if (!h) continue;
+    if (h.dmg==="magic" && h.threat.includes("burst")) t.add("magicBurst");
+    if (h.dmg==="magic" && h.threat.includes("dps")) t.add("magicDps");
+    if (h.dmg==="magic" && h.threat.includes("poke")) t.add("magicPoke");
+    if (h.dmg==="phys") t.add("phys");
+    if (h.r==="Стрелок") t.add("marksman");
+    if (h.sustain==="heal") t.add("heal");
+    if (h.sustain==="regen") t.add("regen");
+    if (h.sustain==="lifesteal") t.add("lifesteal");
+    if (h.threat.includes("burst")) t.add("burst");
+    if (h.threat.includes("cc")) t.add("cc");
+    if (h.dash) t.add("dash");
+    if (h.r==="Танк") t.add("tank");
+    if (h.threat.includes("dps")) t.add("dps");
+    if (["Маг","Стрелок","Убийца"].includes(h.r)) t.add("squishy");
+  }
+  return t;
+}
+
+function analyze(teamArr){
+  const et = enemyTags(teamArr);
+  const items = [];      // {n, why, vs:[имена]}
+  const heroes = {};     // ru -> reason
+  const tags = new Set();
+
+  for (const it of ITEMS){
+    const matched = it.c.filter(t => et.has(t));
+    if (!matched.length) continue;
+    const vs = teamArr.filter(h => h && h.ru && itemHitsEnemy(it, h)).map(h => h.ru);
+    items.push({n: it.n, why: it.why, vs: [...new Set(vs)]});
+  }
+
+  const has = t => et.has(t);
+  const addHero = (ru, reason) => { if (!heroes[ru]) heroes[ru] = reason; };
+
+  if (has("dash")) { addHero("Хуфра","блокирует dash-абилки"); addHero("Чоу","сбивает рывки"); addHero("Франко","хук по мобильным"); }
+  if (has("magicBurst")) { addHero("Лолита","щит от снарядов"); addHero("Атлас","контр-инициация"); addHero("Дигги","снимает CC"); }
+  if (has("marksman")) { addHero("Франко","вытаскивает керри"); addHero("Каджа","вытаскивает стрелка"); addHero("Хелкарт","ослепляет"); }
+  if (has("tank")) { addHero("Дигги","анти-CC инициации"); addHero("Валир","отталкивает инициаторов"); }
+  if (has("heal")||has("regen")) { addHero("Баксия","встроенный anti-heal"); addHero("Кармилла","крадёт sustain"); }
+  if (has("phys") && has("burst")) { addHero("Хуфра","ловит физ. берст"); addHero("Лолита","щит от физ. берста"); }
+
+  // фильтр по пулу
+  let heroList = Object.entries(heroes).map(([ru,r]) => ({ru, r, inPool: pool.has(ru)}));
+  if (poolOnly && pool.size) {
+    const filtered = heroList.filter(h => h.inPool);
+    if (filtered.length) heroList = filtered; // если пул даёт контру — только он; иначе показываем всё
+  }
+
+  const warns = [];
+  if ((has("heal")||has("regen")) && !items.some(i=>i.n==="Доминирующий лёд"||i.n==="Ожерелье длительности"))
+    warns.push("У врага sustain — возьми anti-heal (Доминирующий лёд / Ожерелье длительности).");
+  if (has("burst") && !items.some(i=>i.n==="Бессмертие"))
+    warns.push("Высокий берст — без Бессмертия вынесут в лейте.");
+  if (has("dash") && !heroList.some(h=>["Хуфра","Чоу","Франко"].includes(h.ru)))
+    warns.push("Много dash — тебе нужен анти-dash герой (Хуфра/Чоу/Франко).");
+
+  for (const h of teamArr) if (h) tags.add(h.r);
+
+  return {items, heroes: heroList, warns, tags:[...tags]};
+}
+
+function itemHitsEnemy(it, h){
+  const t = new Set();
+  if (h.dmg==="magic" && h.threat.includes("burst")) t.add("magicBurst");
+  if (h.dmg==="magic" && h.threat.includes("dps")) t.add("magicDps");
+  if (h.dmg==="magic" && h.threat.includes("poke")) t.add("magicPoke");
+  if (h.dmg==="phys") t.add("phys");
+  if (h.r==="Стрелок") t.add("marksman");
+  if (h.sustain==="heal") t.add("heal");
+  if (h.sustain==="regen") t.add("regen");
+  if (h.sustain==="lifesteal") t.add("lifesteal");
+  if (h.threat.includes("burst")) t.add("burst");
+  if (h.threat.includes("cc")) t.add("cc");
+  if (h.dash) t.add("dash");
+  if (h.r==="Танк") t.add("tank");
+  if (h.threat.includes("dps")) t.add("dps");
+  if (["Маг","Стрелок","Убийца"].includes(h.r)) t.add("squishy");
+  return it.c.some(c => t.has(c));
+}
+
+function buildResultHTML(a){
+  let html = "";
+  for (const w of a.warns) html += `<div class="warn">⚠ ${w}</div>`;
+
+  html += `<div class="section"><h2><span class="dot" style="background:var(--blue)"></span>Контр-предметы</h2>`;
+  if (a.items.length) {
+    for (const it of a.items)
+      html += `<div class="item"><div class="item-name">${it.n}</div><div class="item-reason">${it.why}${it.vs.length?" — против "+it.vs.join(", "):""}</div></div>`;
+  } else html += '<div class="empty-msg">Нечего контрить предметами</div>';
+  html += `</div>`;
+
+  html += `<div class="section"><h2><span class="dot" style="background:var(--purple)"></span>Контр-герои${poolOnly&&pool.size?" (из пула)":""}</h2>`;
+  if (a.heroes.length) {
+    for (const h of a.heroes){
+      const badge = h.inPool ? '<span class="pool-badge" style="color:var(--green)">✓</span>' : '';
+      const advice = ADVICE[h.ru] ? `<span class="advice">→ ${ADVICE[h.ru]}</span>` : '';
+      html += `<div class="item"><div class="item-name">${h.ru}${badge}</div><div class="item-reason">${h.r}${advice}</div></div>`;
+    }
+  } else html += '<div class="empty-msg">Нет явных контр-пиков</div>';
+  html += `</div>`;
+
+  html += `<div class="section"><h2><span class="dot" style="background:var(--acc)"></span>Угрозы в драфте</h2>`;
+  html += `<div style="line-height:1.7">${a.tags.map(t=>`<span class="tag">${t}</span>`).join("")||'<span class="empty-msg">—</span>'}</div>`;
+  html += `</div>`;
+  return html;
+}
+
+const resultEl = document.getElementById("result");
+document.getElementById("btn").onclick = () => {
+  const sel = team.filter(Boolean);
+  if (!sel.length) { resultEl.className="result show"; resultEl.innerHTML='<div class="empty-msg" style="padding:16px;text-align:center">Выбери хотя бы одного врага</div>'; return; }
+  const a = analyze(sel);
+  resultEl.className = "result show";
+  resultEl.innerHTML = buildResultHTML(a);
+  resultEl.scrollIntoView({behavior:"smooth", block:"start"});
+};
+
+// случайный контр
+document.getElementById("randBtn").onclick = () => {
+  const sel = team.filter(Boolean);
+  if (!sel.length) { resultEl.className="result show"; resultEl.innerHTML='<div class="empty-msg" style="padding:16px;text-align:center">Сначала выбери врагов</div>'; return; }
+  const a = analyze(sel);
+  let pool2 = a.heroes;
+  if (poolOnly && pool.size) { const f = pool2.filter(h=>h.inPool); if (f.length) pool2 = f; }
+  if (!pool2.length) { resultEl.className="result show"; resultEl.innerHTML='<div class="empty-msg" style="padding:16px;text-align:center">Нет подходящих контр-героев</div>'; return; }
+  const pickH = pool2[Math.floor(Math.random()*pool2.length)];
+  resultEl.className = "result show";
+  resultEl.innerHTML = `<div class="rec">🎲 Рекомендация: <b>${pickH.ru}</b> — ${pickH.r}${ADVICE[pickH.ru]?"<br>"+ADVICE[pickH.ru]:""}</div>` + buildResultHTML(a);
+  resultEl.scrollIntoView({behavior:"smooth", block:"start"});
+};
+
+// сброс
+document.getElementById("resetBtn").onclick = () => {
+  team = [null,null,null,null,null]; LS.set("mlbb_team", team.map(()=>null));
+  renderSlots(); resultEl.className = "result"; resultEl.innerHTML = "";
+  document.getElementById("notes").value = ""; notesVal = ""; LS.set("mlbb_notes","");
+};
+
+// ============ ЗАМЕТКИ ============
+const notesEl = document.getElementById("notes");
+notesEl.value = notesVal;
+notesEl.oninput = () => { notesVal = notesEl.value; LS.set("mlbb_notes", notesVal); };
+
+// ============ ИСТОРИЯ ============
+const histList = document.getElementById("histList");
+function renderHist(){
+  histList.innerHTML = "";
+  if (!history.length){ histList.innerHTML = '<div class="empty-msg">Пусто. Сохрани драфт.</div>'; return; }
+  history.forEach((h, idx) => {
+    const d = document.createElement("div"); d.className = "hist-item";
+    const names = h.team.filter(Boolean).join(", ");
+    d.innerHTML = `<span>${names || "—"}</span><span class="d">${h.date}</span>`;
+    d.onclick = () => {
+      team = h.team.map(ru => ru && HERO_BY_RU[ru] ? HERO_BY_RU[ru] : null);
+      while (team.length < 5) team.push(null);
+      LS.set("mlbb_team", team.map(t => t?t.ru:null));
+      renderSlots();
+      document.getElementById("btn").click();
+      window.scrollTo({top:0, behavior:"smooth"});
+    };
+    histList.appendChild(d);
+  });
+}
+renderHist();
+document.getElementById("saveHist").onclick = () => {
+  const names = team.map(t => t?t.ru:null);
+  if (!names.filter(Boolean).length) return;
+  const d = new Date();
+  const date = `${d.getDate()}.${String(d.getMonth()+1).padStart(2,"0")} ${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`;
+  history.unshift({team:names, date});
+  history = history.slice(0,5);
+  LS.set("mlbb_hist", history);
+  renderHist();
+};
+
+// ============ COLLAPSIBLE BLOCKS ============
+document.querySelectorAll(".block-h").forEach(h => {
+  h.onclick = () => h.parentElement.classList.toggle("open");
+});
+
+// ============ PWA ============
+(function(){
+  try {
+    // иконка через canvas
+    function makeIcon(size){
+      const cv = document.createElement("canvas"); cv.width = cv.height = size;
+      const ctx = cv.getContext("2d");
+      ctx.fillStyle = "#0e0e12"; ctx.fillRect(0,0,size,size);
+      ctx.fillStyle = "#c9a227";
+      ctx.font = `bold ${size*0.5}px -apple-system, sans-serif`;
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText("ML", size/2, size/2 + size*0.03);
+      return cv.toDataURL("image/png");
+    }
+    const icon192 = makeIcon(192), icon512 = makeIcon(512);
+    document.getElementById("appleIcon").setAttribute("href", icon192);
+
+    const manifest = {
+      name: "MLBB Counter", short_name: "ML Counter",
+      start_url: ".", display: "standalone",
+      background_color: "#0e0e12", theme_color: "#0e0e12",
+      icons: [
+        {src: icon192, sizes: "192x192", type: "image/png"},
+        {src: icon512, sizes: "512x512", type: "image/png"}
+      ]
+    };
+    const mBlob = new Blob([JSON.stringify(manifest)], {type:"application/json"});
+    document.getElementById("manifestLink").setAttribute("href", URL.createObjectURL(mBlob));
+
+    // service worker (best-effort, работает на http(s), не на file://)
+    if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
+      const swCode = `
+        const C='mlbb-counter-v3';
+        self.addEventListener('install',e=>{self.skipWaiting();});
+        self.addEventListener('activate',e=>{e.waitUntil(self.clients.claim());});
+        self.addEventListener('fetch',e=>{
+          e.respondWith(caches.open(C).then(c=>c.match(e.request).then(r=>r||fetch(e.request))));
+        });
+      `;
+      const swBlob = new Blob([swCode], {type:"text/javascript"});
+      navigator.serviceWorker.register(URL.createObjectURL(swBlob)).catch(()=>{});
+    }
+  } catch(e){}
+})();
+</script>
+</body>
+</html>
